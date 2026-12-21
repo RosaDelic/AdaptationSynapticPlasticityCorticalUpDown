@@ -5,7 +5,6 @@ from numba import jit, njit,prange
 
 @njit(parallel=True)
 def NetworkField2(t0, x, neq, nNeurons, nvar, ExcInh, P, randomvL, randomgL, randomgsd,indexAMPA,indexNMDA,indexGABA,indexsynAMPA,indexsynNMDA,indexsynGABA,pRelAMPA,pRelNMDA,pRelGABA,pRel_stfAMPA,pRel_stfNMDA,pRel_stfGABA,Iext_value):
-    #print('Inside Network field')
     #-------------------------Pyramidal neuron parameters----------------------
     Pyramneuron_Cm = 1
     Pyramneuron_gna = 50
@@ -54,12 +53,12 @@ def NetworkField2(t0, x, neq, nNeurons, nvar, ExcInh, P, randomvL, randomgL, ran
     VsynAMPA = 0
     VsynNMDA = 0
     VsynGABA = -70
-    gEE_AMPA = ((0.85*5.4)/3.5)/10000    #6.6/10000    #6.6/10000         #5.4/10000
-    gEE_NMDA = ((0.85*0.9)/4)/10000    #0.2/10000    #0.1/10000         #0.9/10000
-    gIE_GABA = 0 #((4.15)/4.5)/10000   #30/10000     #97/10000          #4.15/10000
-    gEI_AMPA = 0 #((2.25)/3.5)/10000   #2.8/10000    #2.8/10000         #2.25/10000                        
-    gEI_NMDA = 0 #((0.5)/4)/10000    #0.1/10000    #0/10000           #0.5/10000                       
-    gII_GABA = 0 #((0.165)/4.5)/10000  #12/10000     #12/10000          #0.165/10000 
+    gEE_AMPA = ((5.4)/3.5)/10000    
+    gEE_NMDA = ((0.9)/4)/10000    
+    gIE_GABA = ((4.15)/4.5)/10000   
+    gEI_AMPA = ((2.25)/3.5)/10000                         
+    gEI_NMDA = ((0.5)/4)/10000                       
+    gII_GABA = ((0.165)/4.5)/10000  
 
     # print('===========================================  NetworkField evaluations  ==================================================')
     # initialize vector field to all zeros

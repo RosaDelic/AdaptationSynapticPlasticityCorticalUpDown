@@ -12,9 +12,6 @@ import matplotlib.colors as mcolors
 colordict = mcolors.CSS4_COLORS
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
-import matplotlib as mpl
-#import pathos
-#from pathos.pools import ProcessPool
 from Tools import IFRnetwork,plot_IFRnetwork
 from scipy.signal import find_peaks
 
@@ -34,7 +31,6 @@ from scipy.signal import find_peaks
 
 from NetworkSTDallPhD2 import NetworkSTDall2
 
-
 Dnumber = 1
 Fnumber = 1
 P0_STF = 1
@@ -45,11 +41,7 @@ store_step = 1
 STP_rule = "TM"
 Ivalue=0
 
-#file_name = "fD"+str(Dnumber)+"_fF"+str(Fnumber)+".npz". time: #200000
-if STP_rule == "TM":
-    [ti, voltage, adaptation_current,calcium_current, firing_matrix, total_IFR, smoothed_rE, smoothed_rI, Iext_array, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = NetworkSTDall2(Dnumber,Fnumber,P0_STF,t0,tf,h, store_step,STP_rule,Ivalue)
-elif STP_rule == "TM_save":
-    [ti, voltage, wi, adaptation_current, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = TM_rk45SaveAll(NetworkField2, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar, P, ExcInh, fD_AMPA, fD_NMDA, fD_GABA, fF_AMPA, fF_NMDA, fF_GABA, P0_STF, randomvL, randomgL, randomgsd, store_step)
+[ti, voltage, adaptation_current,calcium_current, firing_matrix, total_IFR, smoothed_rE, smoothed_rI, Iext_array, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = NetworkSTDall2(Dnumber,Fnumber,P0_STF,t0,tf,h, store_step,STP_rule,Ivalue)
     
     
 # -----------------------------------------------------------     1. Study dynamics.    -------------------------------------------------------
@@ -59,6 +51,14 @@ elif STP_rule == "TM_save":
 std_adaptation = np.std(adaptation_current,axis=0)
 mean_calcium = np.mean(calcium_current,axis=0)
 std_calcium = np.std(calcium_current,axis=0)
+
+# Downsampling to reduce MB figure
+ds = 3000
+ti_plot = ti[::ds]
+smoothed_rE_plot = smoothed_rE[::ds]
+smoothed_rI_plot = smoothed_rI[::ds]
+mean_adaptation_plot = mean_adaptation[::ds]
+mean_calcium_plot = mean_calcium[::ds]
 
 red_IFR = colordict["lightcoral"]
 blue_IFR = colordict["cornflowerblue"]
@@ -479,7 +479,7 @@ ax_bottom.tick_params(
 )
 
 # ============================================================
-# AXIS LABELS
+# Axis labels
 # ============================================================
 
 ax_top.set_ylabel(
@@ -501,9 +501,349 @@ ax_bottom.set_xlabel(
 )
 
 # ============================================================
-# SAVE FIGURE
+# Save figure
 # ============================================================
 
 plt.savefig("IFR_NaBlocked.pdf",dpi=1500,bbox_inches="tight")
 plt.savefig("IFR_NaBlocked.png",dpi=1500,bbox_inches="tight")
+plt.show()
+
+
+# ============================================================
+# FIGURE: (IFR, xE) phase space + IFR + Depression
+# ============================================================
+
+
+from scipy.ndimage import gaussian_filter1d
+import numpy as np
+import matplotlib.pyplot as plt
+
+
+# ============================================================
+# Prepare adaptation and firing-rate data
+# ============================================================
+
+# Select the part of the simulation you want to analyze
+start_idx = 200001 
+end_idx = len(ti)  
+
+rE_cut = smoothed_rE[start_idx:end_idx]
+rI_cut = smoothed_rI[start_idx:end_idx]
+#adaptation_cut = mean_adaptation[start_idx:end_idx]
+ti_cut = ti[start_idx:end_idx]
+xNMDA_hist_cut = np.mean(xNMDA_hist,axis=0)[start_idx:end_idx]
+uNMDA_hist_cut = np.mean(uNMDA_hist,axis=0)[start_idx:end_idx]
+
+# Time step of the original simulation
+dt = h 
+
+# ============================================================
+# 1. Smooth
+# ============================================================
+
+smooth_ms = 50
+
+sigma = smooth_ms / dt
+
+rE_smooth = gaussian_filter1d(rE_cut,sigma=sigma)
+rI_smooth = gaussian_filter1d(rI_cut,sigma=sigma)
+xNMDA_smooth = gaussian_filter1d(xNMDA_hist_cut,sigma=sigma)
+uNMDA_smooth = gaussian_filter1d(uNMDA_hist_cut,sigma=sigma)
+
+#adaptation_smooth = gaussian_filter1d(adaptation_cut,sigma=sigma)
+# ============================================================
+# 2. Downsample
+# ============================================================
+
+factor = 200 
+
+rE_downsampled = rE_smooth[::factor]
+rI_downsampled = rI_smooth[::factor]
+xNMDA_downsampled = xNMDA_smooth[::factor]
+uNMDA_downsampled = uNMDA_smooth[::factor]
+#adaptation_downsampled = adaptation_smooth[::factor]
+
+ti_downsampled = ti_cut[::factor]
+
+dt_new = dt * factor
+
+
+
+purple_STD = colordict["rebeccapurple"]
+white_color = colordict["white"]
+
+# ============================================================
+# Convert data to NumPy arrays
+# ============================================================
+
+#meanE = np.asarray(meanE)
+#meanxNMDA = np.asarray(meanxNMDA)
+
+rE_downsampled = np.asarray(rE_downsampled)
+xNMDA_downsampled = np.asarray(xNMDA_downsampled)
+ti_downsampled = np.asarray(ti_downsampled)
+
+# ============================================================
+# Figure and gridspec
+# ============================================================
+
+fig = plt.figure(figsize=(11, 15.5))
+
+escala = 5 / 14
+fig.set_size_inches(fig.get_size_inches() * escala)
+
+gs = fig.add_gridspec(
+    2, 1,
+    height_ratios=[3, 1],
+    hspace=0.35
+)
+
+ax1 = fig.add_subplot(gs[0])
+ax2 = fig.add_subplot(gs[1])
+
+
+# ============================================================
+# Upper panel
+# I_ext^E vs Excitatory IFR / x_E
+# ============================================================
+
+#zero_mask = np.isclose(meanE, 0)
+#nonzero_mask = ~zero_mask
+
+
+# ------------------------------------------------------------
+# Non-zero meanE curve
+# ------------------------------------------------------------
+
+ax1.plot(meanE[nonzero_mask],meanxNMDA[nonzero_mask],color=red_IFR,linewidth=3)
+
+
+# ------------------------------------------------------------
+# Non-zero data uncertainty
+# ------------------------------------------------------------
+
+# If you have a standard deviation for xNMDA, you can add it here.
+# For now, this follows your scatter/trajectory version.
+
+
+# ------------------------------------------------------------
+# Zero-activity branch
+# ------------------------------------------------------------
+
+# x_E value for the zero-activity branch.
+# Here it is set to the corresponding mean xNMDA value if available.
+#
+# If you want the zero branch to have a specific x_E value,
+# replace this with that value.
+
+#if np.any(zero_mask):
+    #xNMDA_zero = np.mean(meanxNMDA[zero_mask])
+#else:
+   # xNMDA_zero = 1.0
+
+#ax1.scatter(meanE[zero_mask],meanxNMDA[zero_mask],color=red_IFR,s=50)
+
+
+# Additional zero-activity data
+#ax1.scatter(meanEzeros,np.full(len(meanEzeros), xNMDA_zero),color=red_IFR,s=50)
+
+
+# ------------------------------------------------------------
+# Adaptation / NMDA trajectory
+# ------------------------------------------------------------
+
+ax1.plot(
+    rE_downsampled,
+    xNMDA_downsampled,
+    color='black',
+    linewidth=4
+)
+
+
+# ------------------------------------------------------------
+# Upper panel formatting
+# ------------------------------------------------------------
+
+ax1.set_xlabel(
+    "Excitatory IFR",
+    fontsize=50
+)
+
+ax1.set_ylabel(
+    r"$\bar{x}_E$",
+    fontsize=50,
+    color = white_color
+)
+
+ax1.set_xticks(
+    [0, 10, 20, 30]
+)
+
+ax1.set_yticks(
+    [0.8,0.9,1.0,1.1,1.2]
+)
+
+ax1.tick_params(
+    axis='both',
+    labelsize=50
+)
+
+ax1.set_xlim([0, 30])
+ax1.set_ylim([0.8, 1.2])
+
+ax1.grid(False)
+
+
+# ============================================================
+# LOWER PANEL
+# Excitatory IFR vs Time
+# ============================================================
+
+# ------------------------------------------------------------
+# Left y-axis: Excitatory IFR
+# ------------------------------------------------------------
+
+ax2.plot(
+    ti_downsampled / 1000,
+    rE_downsampled,
+    color=red_IFR,
+    linewidth=4,
+    zorder=2
+)
+
+ax2.set_ylabel(
+    "IFR",
+    fontsize=50,
+    color=white_color # red_IFR -- white_color
+)
+
+ax2.tick_params(
+    axis='y',
+    labelsize=50,
+    colors=red_IFR
+)
+
+
+# ============================================================
+# Right y-axis: x_E
+# ============================================================
+
+ax2_right = ax2.twinx()
+
+ax2_right.plot(
+    ti_downsampled / 1000,
+    xNMDA_downsampled,
+    color=purple_STD,
+    linewidth=4,
+    zorder=100
+)
+
+ax2_right.set_ylabel(
+    "$x_E$",
+    fontsize=50,
+    color=purple_STD # purpleSTD -- white_color
+)
+
+ax2_right.tick_params(
+    axis='y',
+    labelsize=50,
+    pad=10,
+    color=purple_STD,       # Tick marks always purple
+    labelcolor=purple_STD  # Tick labels purpleSTD--white_color
+)
+
+# ------------------------------------------------------------
+# Put right axis above left axis
+# ------------------------------------------------------------
+
+ax2.set_zorder(2)
+ax2_right.set_zorder(1)
+
+# Make left axis transparent
+ax2.patch.set_visible(False)
+
+
+# ============================================================
+# Lower panel formatting
+# ============================================================
+
+ax2.set_xlabel(
+    "Time (s)",
+    fontsize=50
+)
+
+ax2.tick_params(
+    axis='x',
+    labelsize=50
+)
+
+ax2.set_xlim([10, 60])
+ax2.set_xticks([10, 35, 60])
+ax2.set_xticklabels(['0', '25', '50'])
+
+
+# Left axis: rE
+ax2.set_ylim([0, 30])
+ax2.set_yticks([0, 15, 30])
+
+
+# Right axis: xE
+ax2_right.set_ylim([0.8, 1.1])
+ax2_right.set_yticks([0.8, 0.9, 1.0, 1.1])
+
+
+ax2.grid(False)
+
+
+# ============================================================
+# LAYOUT
+# ============================================================
+
+plt.tight_layout()
+
+# ============================================================
+# SCALE EVERYTHING PROPORTIONALLY
+# ============================================================
+
+for txt in fig.findobj(match=plt.Text):
+    txt.set_fontsize(txt.get_fontsize() * escala)
+
+for line in fig.findobj(match=plt.Line2D):
+    line.set_linewidth(line.get_linewidth() * escala)
+
+for ax in fig.axes:
+    ax.tick_params(
+        axis='both',
+        which='both',
+        labelsize=plt.rcParams['xtick.labelsize'] * escala
+        if isinstance(plt.rcParams['xtick.labelsize'], (int, float))
+        else 10 * escala
+    )
+
+    ax.xaxis.labelpad *= escala
+    ax.yaxis.labelpad *= escala
+
+    ax.tick_params(
+        axis='both',
+        which='both',
+        pad=3.5 * escala
+    )
+
+gs.update(hspace=0.35)
+
+# ============================================================
+# FINAL TICK LABEL SIZES
+# ============================================================
+
+ax1.tick_params(axis='both', labelsize=20)
+ax2.tick_params(axis='both', labelsize=20)
+ax2_right.tick_params(axis='both', labelsize=20)
+
+# ============================================================
+# SAVE
+# ============================================================
+
+plt.savefig(MeanE_vs_xE.pdf",dpi=1500,bbox_inches="tight")
+plt.savefig("MeanE_vs_xE.eps",dpi=1500,bbox_inches="tight")
+plt.savefig("MeanE_vs_xE.jpeg",dpi=1500,bbox_inches="tight")
 plt.show()

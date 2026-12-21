@@ -22,7 +22,7 @@ def rk45Network_TMSaveAll(RHS, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar
     Vthre = -50.0
 
     # Some ionic conductances variables
-    Pyramneuron_gkna = 0.85
+    Pyramneuron_gkna = 1
     Pyramneuron_vK = -100
 
     # ===============================

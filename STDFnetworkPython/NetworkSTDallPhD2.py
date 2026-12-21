@@ -32,7 +32,6 @@ def NetworkSTDall2(Dnumber, Fnumber, P0_STF, t0, tf, h, store_step, STP_rule,Iva
     from NetworkField2 import NetworkField2
     from TM_rk45_2 import TM_rk45_2
     from TM_rk45SaveAll import rk45Network_TMSaveAll
-    from rk45Network import rk45Network
     from Tools import SDNumber
 
 
@@ -71,13 +70,8 @@ def NetworkSTDall2(Dnumber, Fnumber, P0_STF, t0, tf, h, store_step, STP_rule,Iva
         #nNeurons: number of neurons in the network
         #neq: number of equations for each neuron in the network
 
-    #Dnumber = 0.91
-    #Fnumber = 1.00
     fD_AMPA = fD_NMDA = fD_GABA = Dnumber
     fF_AMPA = fF_NMDA = fF_GABA = Fnumber
-    #t0 = 0
-    #tf = 10000
-    #h = 0.05
     N = int((tf-t0)/h)
     nNeurons = ExcInh.size
     neq = 20
@@ -109,7 +103,7 @@ def NetworkSTDall2(Dnumber, Fnumber, P0_STF, t0, tf, h, store_step, STP_rule,Iva
 
     #3. Define the vector of initial conditions
     x0 = np.zeros(nvar)
-    excvs_positions = 1+np.arange(nNeurons)*neq #these vectors have length 320 (already checked)
+    excvs_positions = 1+np.arange(nNeurons)*neq 
     excvd_positions = 2+np.arange(nNeurons)*neq
     inhvs_positions = 13+np.arange(nNeurons)*neq
 
@@ -199,12 +193,9 @@ def NetworkSTDall2(Dnumber, Fnumber, P0_STF, t0, tf, h, store_step, STP_rule,Iva
 
     #6. Execute rk45 to solve NetworkField
     start = time.time()
-    if STP_rule == "TM":
-        # Option 1: Tsodyks-Markram STP rule save only essentials
-        [ti, voltage, adaptation_current, calcium_current, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = TM_rk45_2(NetworkField2, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar, P, ExcInh, fD_AMPA, fD_NMDA, fD_GABA, fF_AMPA, fF_NMDA, fF_GABA, P0_STF, randomvL, randomgL, randomgsd, store_step, Iext_array)
-    elif STP_rule == "TM_save":
-        # Option 2: Tsodyks-Markram STP rule save all variables
-        [ti, voltage, wi, adaptation_current, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = TM_rk45SaveAll(NetworkField2, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar, P, ExcInh, fD_AMPA, fD_NMDA, fD_GABA, fF_AMPA, fF_NMDA, fF_GABA, P0_STF, randomvL, randomgL, randomgsd, store_step)
+    # Option 1: Tsodyks-Markram STP rule save only essentials
+    [ti, voltage, adaptation_current, calcium_current, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist] = TM_rk45_2(NetworkField2, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar, P, ExcInh, fD_AMPA, fD_NMDA, fD_GABA, fF_AMPA, fF_NMDA, fF_GABA, P0_STF, randomvL, randomgL, randomgsd, store_step, Iext_array)
+
     fin = time.time()
     exec_time = fin-start
     print("Fin integration", exec_time)
@@ -242,7 +233,4 @@ def NetworkSTDall2(Dnumber, Fnumber, P0_STF, t0, tf, h, store_step, STP_rule,Iva
     smoothed_rE = gaussian_filter1d(Exc_mean,sigma)
     smoothed_rI = gaussian_filter1d(Inh_mean,sigma)
 
-    if STP_rule == "TM":
-        return ti, voltage, Exc_adaptation, Exc_calcium, firing_matrix, firing_rate, smoothed_rE, smoothed_rI, Iext_array, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist
-    elif STP_rule == "TM_save":
-        return ti, voltage, wi, randomvL, randomgL, randomgsd, Exc_adaptation, firing_matrix, firing_rate, smoothed_rE, smoothed_rI, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist
+    return ti, voltage, Exc_adaptation, Exc_calcium, firing_matrix, firing_rate, smoothed_rE, smoothed_rI, Iext_array, xAMPA_hist, xNMDA_hist, xGABA_hist, uAMPA_hist, uNMDA_hist, uGABA_hist

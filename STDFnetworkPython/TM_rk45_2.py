@@ -137,9 +137,7 @@ def TM_rk45_2(RHS, t0, tf, x0, N, h, neq, nNeurons, nexc, ninh, nvar, P, ExcInh,
         x0_vs = x0[indexvspyram]
         x0_vi = x0[indexvinter]
 
-        spike[:] = (((pre_vs < Vthre) & (x0_vs > Vthre) & (ExcInh == 0))|
-                    ((pre_vi < Vthre) & (x0_vi > Vthre) & (ExcInh == 1))
-                   )
+        spike[:] = (((pre_vs < Vthre) & (x0_vs > Vthre) & (ExcInh == 0))|((pre_vi < Vthre) & (x0_vi > Vthre) & (ExcInh == 1)))
 
         # -------------------------------
         # TM plasticity: decay
