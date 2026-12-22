@@ -1,0 +1,11 @@
+dat = 'wc1.5'
+unames = {1: 'r_e', 2: 'a', 3: 'm'}
+parnames = {1: 'w_a', 2: 'se', 3 : 'y_min', 4 : 'y_max' }
+NDIM=   3, IPS =   2, IRS =   0, ILP =   0
+ICP =  ['w_a',11,3,4]
+NTST=  100, NCOL=   4, IAD =   3, ISP =   2, ISW = 1, IPLT= 0, NBC= 0, NINT= 0
+NMX=   5000, NPR=  100, MXBF=  10, IID =   2, ITMX= 8, ITNW= 7, NWTN= 3, JAC= 1
+EPSL= 1e-07, EPSU = 1e-07, EPSS = 1e-05
+DS  =  0.0001, DSMIN=  0.00001, DSMAX= 2, IADS=   1
+NPAR = 4, THL =  {}, THU =  {}
+UZR =  { }
